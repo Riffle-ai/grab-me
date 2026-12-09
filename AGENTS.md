@@ -94,18 +94,36 @@ backend keeps backend's Hard stops and approvals.
   steps: filing or updating a Linear issue for work found on the way; merging
   `main` into its own branch (rule 3); opening its draft pull request; fixing
   a blocking review finding on its own pull request; starting the next slice
-  of a merged design that nobody else holds; correcting a page or document it
-  published. A request with two readings: pick the one the repository
+  of a merged design once the fleet no longer holds it; correcting a page or
+  document it published. Each step stays under the rule that governs it
+  (backend's delivery loop rules 4, 4a and 5); this list says only that no
+  question comes before it.
+- **A slice the fleet may hold.** Slices are filed `agent-ready`, and the
+  fleet holds an `agent-ready` issue whether or not a lease has claimed it
+  yet, so a second builder beside the fleet's is two owners of one slice
+  (backend's delivery loop rule 4a). Before starting any `agent-ready` slice,
+  claimed or not, a session removes `agent-ready` and comments why
+  (`fleet-handoff`, "Taking it back"), then checks that the issue is not In
+  Progress and that `gh pr list --search RIF-n` finds no pull request. A
+  claimed slice, one that is In Progress or that a pull request carries, is
+  left to its owner or taken back as `fleet-handoff` describes.
+- **Two readings.** A request with two readings: pick the one the repository
   supports, say which, and continue; ask only when a wrong guess is costly to
-  undo.
+  undo. An ask that is more than a chat reply to the person watching goes
+  through backend's delivery loop rule 5's one door: on a Mac, the
+  `needs-<person>` label and a `Decision needed:` comment; in a fleet session,
+  `POST /ask`.
 - **Waiting.** Wait on an event, not a timer. From a backend checkout, start
   `backend/scripts/dev/wait-for.sh pr <number> -R Riffle-ai/grab-me --until
-  merged|reviewed|checks [--timeout <minutes>]` in the background and end the
-  turn; its exit wakes the session. Exit 0: reached. Exit 3: it can no longer
-  be reached, with the reason on its one line. Exit 4: timeout, default 360
+merged|checks [--timeout <minutes>]` in the background and end the turn; its
+  exit wakes the session. No `Review` status is posted here, so `--until
+reviewed` is never reached. Exit 0: reached. Exit 3: it can no longer be
+  reached, with the reason on its one line. Exit 4: timeout, default 360
   minutes. Exit 2: bad arguments or `gh` cannot read the pull request. Create
   no recurring task or schedule to check status. Where a timer is the only
-  way, use 20 minutes or more.
+  way, use 20 minutes or more. In a fleet session nothing waits: the script
+  refuses to run there (`FLEET_SIDECAR` set, exit 2), and CI, the review and
+  the queue come back through the lease.
 - **Subagents.** A subagent starts cold and reads again what the session
   already knows. Use one for separable work of some size: a research path, a
   component with a clean interface, a long check run. Do a lookup whose target
