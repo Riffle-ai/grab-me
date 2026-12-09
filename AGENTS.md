@@ -78,3 +78,35 @@ why, and what came of it, without the chat or the session that did it.
 - **No work without an issue.** Work another agent or a person may need to
   know about has an issue before it starts. Changing an issue someone else owns
   (its scope, dates or assignee) is asked first, not done.
+
+## Finish the work, waiting, subagents
+
+How a session works, on top of the rules above (backend
+`docs/specs/2026-12-09-unhobbling-the-harness.md`, decisions 2 to 5; backend's
+own text is `docs/agents/working.md`). It adds no gate and loosens none: where
+the delivery loop says stop or hand back (rule 5), a session does, a design
+question still stops the slice (rules 1 and 5), and anything that reaches
+backend keeps backend's Hard stops and approvals.
+
+- **Finish the work.** A session finishes the task it was given. It does not
+  end a turn with an offer ("Should I…?", "Want me to…?") for a step that
+  needs nobody's yes; it does the step and says afterwards what it did. Those
+  steps: filing or updating a Linear issue for work found on the way; merging
+  `main` into its own branch (rule 3); opening its draft pull request; fixing
+  a blocking review finding on its own pull request; starting the next slice
+  of a merged design that nobody else holds; correcting a page or document it
+  published. A request with two readings: pick the one the repository
+  supports, say which, and continue; ask only when a wrong guess is costly to
+  undo.
+- **Waiting.** Wait on an event, not a timer. From a backend checkout, start
+  `backend/scripts/dev/wait-for.sh pr <number> -R Riffle-ai/grab-me --until
+  merged|reviewed|checks [--timeout <minutes>]` in the background and end the
+  turn; its exit wakes the session. Exit 0: reached. Exit 3: it can no longer
+  be reached, with the reason on its one line. Exit 4: timeout, default 360
+  minutes. Exit 2: bad arguments or `gh` cannot read the pull request. Create
+  no recurring task or schedule to check status. Where a timer is the only
+  way, use 20 minutes or more.
+- **Subagents.** A subagent starts cold and reads again what the session
+  already knows. Use one for separable work of some size: a research path, a
+  component with a clean interface, a long check run. Do a lookup whose target
+  is known in the session itself. This sets no cap and bans nothing.
