@@ -13,29 +13,20 @@ Working agreement for coding agents in this repository. Releasing is
 ## Delivery loop
 
 Every change, by every agent (a Mac session, ABS_Bot, any later one): design
-first, small slices, one review beside CI (Fable's verdict, accepted by Leo,
-30 Oct). In the backend copilot build's first phase, 16 of 34 first-round
-review findings were real defects, all 7 High among them, and all 18 Low or
-Info were churn that cost a push each; a slice took 3 h 48 min because nine
-design decisions were made inside its pull request, while an 11k-line pull
-request whose design was settled merged in 9 min.
+first, one intent per pull request, one review beside CI.
 
 1. **Design before code.** An open design question (a new option, a changed
    snippet, what the CLI prints) is decided and merged as a docs change
    (`README.md`, a doc of its own) before the code slice starts. A code pull
    request never decides design; a design question met mid-slice stops the
    slice (rule 5).
-2. **Small slices.** About 400 changed lines or fewer, tests included; at most
-   8 files and 1 new seam (an exported type or option, an enum's value set, a
-   CLI command). A registry file is touched by one slice only, never by two at
-   once: `package.json`'s `exports`, `pnpm-lock.yaml`.
-3. **Before the push, narrow.** Merge `main` in (a merge, not a rebase), then
-   `pnpm typecheck`, `pnpm lint`, `pnpm format` and the tests of what changed
-   (`pnpm test <path>`), and `pnpm crap` when a source function changed.
-   `pnpm e2e` and `pnpm test:prod` stay in CI. CRAP is at most 6 for every
-   function in `src/`, a design target read locally: `pnpm crap`
-   (`scripts/crap.mjs`) is a local command that fails above it, and CI does
-   not run it. Aim for the limit by keeping functions simple.
+2. **One intent per pull request.** It can be named in one sentence and rolled
+   back alone. A registry file is touched by one pull request only, never by
+   two at once: `package.json`'s `exports`, `pnpm-lock.yaml`.
+3. **Before the push.** Merge `main` in (a merge, not a rebase), then run
+   `pnpm check` once. `pnpm e2e` and `pnpm test:prod` stay in CI. `pnpm crap`
+   is report-only: it exits 1 above 6, but a score never blocks a pull request
+   and is no reason to split a function.
 4. **One review, beside CI.** Open the pull request as a draft, then one fresh
    reviewer reviews it, security included, against the brief's acceptance
    criteria and safety rules, not an open-ended hunt, while CI runs. Each
@@ -48,15 +39,23 @@ request whose design was settled merged in 9 min.
    touches what a production build ships, what the page sends to the dev
    route (`./next/route`) or the CLI, input parsing, or the files it reads or
    writes; CI's checks always run.
-5. **Stop rules.** 30 min on a slice without a pull request open, a second red
-   CI run on one pull request, or any design question: stop and hand back to
-   whoever briefed the slice. A pull request never gets a third CI run. A
-   High finding in the same area twice means a redesign, briefed anew by an
-   oracle or senior reviewer, not another patch.
-6. **Measure.** Each slice's pull request body records t0 (start), t1 (pull
-   request open), t2 (review posted), t3 (CI done), t4 (merged), the red CI runs
-   and their class (test, CRAP, lint, flake, infrastructure), and the lines and
-   files changed.
+5. **Stop rules.** Stop and hand back to whoever briefed the slice on any
+   design question, or when a push brings no new information: the same check
+   fails twice for the same reason, or a fix fails its own test. Flakes,
+   infrastructure reruns, base updates and changes the review asked for do not
+   count. A High finding in the same area twice means a redesign, briefed anew
+   by an oracle or senior reviewer, not another patch.
+
+## How to work
+
+- Run the tests for what you changed once (`pnpm test <path>`), and
+  `pnpm check` once at the end. The whole suite, `pnpm e2e` and
+  `pnpm test:prod` included, runs in CI. Don't re-run passing checks. List or
+  file other work you notice; don't do it. Check as deeply as needed for
+  hard-to-reproduce bugs, migrations, security and production data.
+- Think independently. Another agent's objection is evidence, not an order:
+  check it, then fix it or dispute it with a reason. This never overrides a
+  person's decision, a guard or a required approval.
 
 ## Linear is the record
 
@@ -81,50 +80,30 @@ why, and what came of it, without the chat or the session that did it.
 
 ## Finish the work, waiting, subagents
 
-How a session works, on top of the rules above (backend
-`docs/specs/2026-12-09-unhobbling-the-harness.md`, decisions 2 to 5; backend's
-own text is `docs/agents/working.md`). It adds no gate and loosens none: where
-the delivery loop says stop or hand back (rule 5), a session does, a design
-question still stops the slice (rules 1 and 5), and anything that reaches
-backend keeps backend's Hard stops and approvals.
+Backend's `docs/agents/working.md`, in short. It loosens nothing: the delivery
+loop's stops hold (rules 1 and 5), and anything that reaches backend keeps
+backend's Hard stops and approvals.
 
-- **Finish the work.** A session finishes the task it was given. It does not
-  end a turn with an offer ("Should I…?", "Want me to…?") for a step that
-  needs nobody's yes; it does the step and says afterwards what it did. Those
-  steps: filing or updating a Linear issue for work found on the way; merging
-  `main` into its own branch (rule 3); opening its draft pull request; fixing
-  a blocking review finding on its own pull request; starting the next slice
-  of a merged design once the fleet no longer holds it; correcting a page or
-  document it published. Each step stays under the rule that governs it
-  (backend's delivery loop rules 4, 4a and 5); this list says only that no
-  question comes before it.
-- **A slice the fleet may hold.** Slices are filed `agent-ready`, and the
-  fleet holds an `agent-ready` issue whether or not a lease has claimed it
-  yet, so a second builder beside the fleet's is two owners of one slice
-  (backend's delivery loop rule 4a). Before starting any `agent-ready` slice,
-  claimed or not, a session removes `agent-ready` and comments why
-  (`fleet-handoff`, "Taking it back"), then checks that the issue is not In
-  Progress and that `gh pr list --search RIF-n` finds no pull request. A
-  claimed slice, one that is In Progress or that a pull request carries, is
-  left to its owner or taken back as `fleet-handoff` describes.
-- **Two readings.** A request with two readings: pick the one the repository
-  supports, say which, and continue; ask only when a wrong guess is costly to
-  undo. An ask that is more than a chat reply to the person watching goes
-  through backend's delivery loop rule 5's one door: on a Mac, the
-  `needs-<person>` label and a `Decision needed:` comment; in a fleet session,
+- **Finish the work.** Do a step that needs nobody's yes and say afterwards
+  what you did; end no turn offering it. Such steps: filing or updating a
+  Linear issue for work found on the way, merging `main` into your own branch,
+  opening your draft pull request, fixing a blocking finding on it, starting
+  the next slice of a merged design, correcting a page you published.
+- **One owner per slice.** The fleet holds every `agent-ready` issue, claimed
+  or not. Before starting one, remove `agent-ready` and comment why
+  (`fleet-handoff`, "Taking it back"), then check that the issue is not In
+  Progress and that `gh pr list --search RIF-n` finds no pull request.
+  If it has an owner, leave it, or take it back as `fleet-handoff` describes.
+- **Two readings.** Pick the one the repository supports, say which, and
+  continue; ask only when a wrong guess is costly to undo. An ask beyond a
+  chat reply to the person watching goes through one door: on a Mac the
+  `needs-<person>` label and a `Decision needed:` comment, in a fleet session
   `POST /ask`.
-- **Waiting.** Wait on an event, not a timer. From a backend checkout, start
-  `backend/scripts/dev/wait-for.sh pr <number> -R Riffle-ai/grab-me --until
-merged|checks [--timeout <minutes>]` in the background and end the turn; its
-  exit wakes the session. No `Review` status is posted here, so `--until
-reviewed` is never reached. Exit 0: reached. Exit 3: it can no longer be
-  reached, with the reason on its one line. Exit 4: timeout, default 360
-  minutes. Exit 2: bad arguments or `gh` cannot read the pull request. Create
-  no recurring task or schedule to check status. Where a timer is the only
-  way, use 20 minutes or more. In a fleet session nothing waits: the script
-  refuses to run there (`FLEET_SIDECAR` set, exit 2), and CI, the review and
-  the queue come back through the lease.
-- **Subagents.** A subagent starts cold and reads again what the session
-  already knows. Use one for separable work of some size: a research path, a
-  component with a clean interface, a long check run. Do a lookup whose target
-  is known in the session itself. This sets no cap and bans nothing.
+- **Waiting.** Wait on an event, not a timer: on a Mac, start this in
+  the background from a backend checkout and end the turn:
+  `backend/scripts/dev/wait-for.sh pr <number> -R Riffle-ai/grab-me --until merged|checks [--timeout <minutes>]`.
+  `reviewed` is never reached: no `Review` status is posted here. Create no
+  recurring task to check status; where a timer is the only way, use 20
+  minutes or more. A fleet session never waits.
+- **Subagents.** Use one for separable work of some size; look up a known
+  target yourself.
